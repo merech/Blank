@@ -24,7 +24,7 @@ button,input,select,textarea{font:inherit;color:inherit}input,select,textarea{fo
 #nav{position:fixed;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom,0px));max-width:420px;margin:0 auto;display:flex;gap:4px;padding:4px;border-radius:30px}
 #nav button{flex:1;border:0;background:none;height:46px;color:var(--mut);cursor:pointer;border-radius:26px;font-weight:300}
 #nav button.on{background:var(--ink);color:var(--bg);font-weight:400}
-#sheet,#page{position:fixed;left:10px;right:10px;max-width:540px;margin:0 auto;overflow:auto;display:none;padding:16px;box-sizing:border-box;border-radius:26px;-webkit-overflow-scrolling:touch}
+#sheet,#page{position:fixed;left:10px;right:10px;max-width:540px;margin:0 auto;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;display:none;padding:16px;box-sizing:border-box;border-radius:26px;-webkit-overflow-scrolling:touch}
 #sheet{bottom:calc(74px + env(safe-area-inset-bottom,0px));max-height:62vh;max-height:62dvh}
 #page{top:calc(env(safe-area-inset-top,0px) + 10px);bottom:calc(74px + env(safe-area-inset-bottom,0px));background:var(--glass2)}
 .open{display:block!important}
@@ -36,7 +36,7 @@ h2{margin:0 0 8px;font-size:19px;font-weight:400;letter-spacing:-.01em}
 input[type=text],input[type=date],input[type=number],select,textarea{width:100%;box-sizing:border-box;padding:10px 14px;border:1px solid var(--sep);background:var(--in);min-height:44px;border-radius:16px;font-weight:300}
 .pills{display:flex;flex-wrap:wrap;gap:6px}.pills .b{min-height:36px;padding:6px 14px}
 .it{padding:11px 0;border-top:1px solid var(--sep);cursor:pointer;display:flex;justify-content:space-between;gap:8px}
-.it b{font-weight:500}.ti{display:inline-block;width:18px;height:18px;vertical-align:-3px;margin-right:5px;background:currentColor;-webkit-mask-size:contain;mask-size:contain;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-position:center;mask-position:center}
+.it b{font-weight:500}input[type=date]{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%;text-align:left}input[type=date]::-webkit-date-and-time-value{text-align:left}.dx{border:0;background:none;color:var(--mut);font-size:24px;line-height:1;min-width:44px;min-height:44px;cursor:pointer;margin:-12px -8px -12px 0;border-radius:22px;padding:0 8px}.dx.sure{color:#c4261d;font-size:14px;font-weight:400}.ti{display:inline-block;width:18px;height:18px;vertical-align:-3px;margin-right:5px;background:currentColor;-webkit-mask-size:contain;mask-size:contain;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-position:center;mask-position:center}
 .mut{color:var(--mut)}.err{color:#c4261d;font-size:13px;min-height:18px}
 .x{float:right;width:34px;height:34px;border-radius:50%;font-size:20px;line-height:1;cursor:pointer;padding:0;box-shadow:none}
 .row{display:flex;gap:8px;margin-top:12px}.row .b{flex:1}
@@ -80,7 +80,7 @@ const save=()=>{try{localStorage.setItem("blank_v1",JSON.stringify(D))}catch(e){
 const OLD={spin_c:["art","cucchiaino rotante"],spin_m:["art","minnow"],fondo:["esche"]};
 function migrate(){D.sessions.forEach(s=>{s.techs=[...new Set(s.techs.map(t=>OLD[t]?OLD[t][0]:t))]});D.catches.forEach(c=>{const o=OLD[c.technique];if(o){c.technique=o[0];if(o[1]&&!c.sub_details.tipo)c.sub_details={tipo:o[1],...c.sub_details}}})}
 migrate();save();
-const spotOf=id=>D.spots.find(s=>s.id==id),sesOf=id=>D.sessions.find(s=>s.id==id),frOf=id=>D.friends.find(f=>f.id==id)||{name:"?"};
+const spotOf=id=>D.spots.find(s=>s.id==id),sesOf=id=>D.sessions.find(s=>s.id==id),frOf=id=>D.friends.find(f=>f.id==id)||{name:"Ex membro"};
 const catchesOf=sid=>D.catches.filter(c=>c.session_id==sid);
 // ---- mappa
 const dark=matchMedia("(prefers-color-scheme: dark)").matches;
@@ -171,7 +171,8 @@ else if(a=="tech"){F.technique=d.v;F.sub={};sh.querySelectorAll('[data-a="tech"]
 else if(a=="savecatch"){F.species=$("#fsp").value.trim();F.size=+$("#fsz").value||0;if(!F.species||!F.by)return er("Indica pescatore e specie.");if(F.size&&(F.size<1||F.size>200))return er("Dimensione non valida.");D.catches.push({id:uid(),session_id:F.session_id,caught_by_id:F.by,species:F.species,size_cm:F.size,technique:F.technique,sub_details:F.sub});save();draw();sessSheet(F.session_id)}
 else if(a=="del"){if(!el.dataset.sure){el.dataset.sure=1;el.textContent="Tocca ancora per confermare";return}del(d.t,d.id);save();draw();close();tab(cur)}
 else if(a=="addf"){const n=$("#nf").value.trim();if(n){D.friends.push({id:uid(),name:n,avatar_color:"#555"});save();tab("grp")}}
-else if(a=="reset"){if(!el.dataset.sure){el.dataset.sure=1;el.textContent="Tocca ancora per confermare";return}D=seed();save();draw();tab("map")}});
+else if(a=="delf"){if(!el.dataset.sure){el.dataset.sure=1;el.textContent="Elimina?";el.classList.add("sure");setTimeout(()=>{if(el.isConnected){delete el.dataset.sure;el.textContent="×";el.classList.remove("sure")}},3000);return}D.friends=D.friends.filter(f=>f.id!=d.id);D.sessions.forEach(x=>x.att=x.att.filter(i=>i!=d.id));save();tab("grp")}
+else if(a=="bk"){try{navigator.clipboard.writeText(JSON.stringify(D)).then(()=>{el.textContent="Copiato"},()=>{el.textContent="Copia non riuscita"})}catch(e){el.textContent="Copia non riuscita"}}});
 // ---- aggiungi spot
 const setPlace=on=>{place=on;$("#cross").style.display=on?"block":"none";$("#bar").style.display=on?"flex":"none";$("#add").style.display=on?"none":"block";if(on)close()};
 $("#add").onclick=()=>{if(!map)return;tab("map");setPlace(true)};$("#no").onclick=()=>setPlace(false);
@@ -180,8 +181,7 @@ $("#ok").onclick=()=>{const c=map.getCenter();F={lat:c.lat,lng:c.lng,name:"",flo
 let cur="map";
 function tab(t){cur=t;document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("on",b.dataset.t==t));pg.classList.toggle("open",t!="map");$("#add").style.visibility=$("#zoom").style.visibility=t=="map"?"visible":"hidden";if(t!="map")close();
 if(t=="hist"){const ss=[...D.sessions].sort((a,b)=>b.date<a.date?-1:1);pg.innerHTML=`<h2>Storico battute</h2>${ss.map(x=>{const n=catchesOf(x.id).length;return`<div class="it" data-a="hs" data-id="${x.id}"><span>${x.date}<br><span class="mut">${esc((spotOf(x.spot_id)||{}).name||"Spot")}</span></span><b>${n||"BLANK"}</b></div>`}).join("")||'<div class="mut">Nessuna battuta registrata.</div>'}`}
-if(t=="grp")pg.innerHTML=`<h2>Gruppo</h2>${D.friends.map(f=>`<div class="it" style="cursor:default"><span style="color:${f.avatar_color}">●</span><span style="flex:1;margin-left:8px">${esc(f.name)}</span></div>`).join("")}<div class="l">Aggiungi amico</div><div class="row" style="margin-top:0"><input type="text" id="nf"><button class="b on" data-a="addf" style="flex:0 0 auto">Aggiungi</button></div>
-<div class="l">Backup dati (JSON)</div><textarea readonly style="width:100%;height:90px;box-sizing:border-box;background:var(--bg);color:var(--ink);border:1px solid var(--line)" onclick="this.select()">${esc(JSON.stringify(D))}</textarea><div class="row"><button class="b" data-a="reset">Ripristina dati demo</button></div>`}
+if(t=="grp")pg.innerHTML=`<h2>Gruppo</h2>${D.friends.map(f=>`<div class="it" style="cursor:default;align-items:center"><span style="color:${f.avatar_color}">●</span><span style="flex:1;margin-left:8px">${esc(f.name)}</span><button class="dx" data-a="delf" data-id="${f.id}" aria-label="Elimina ${esc(f.name)}">×</button></div>`).join("")}<div class="l">Aggiungi amico</div><div class="row" style="margin-top:0"><input type="text" id="nf" placeholder="Nome"><button class="b on" data-a="addf" style="flex:0 0 auto">Aggiungi</button></div><div class="row"><button class="b" data-a="bk">Copia backup dati</button></div>`}
 pg.addEventListener("click",e=>{const el=e.target.closest('[data-a="hs"]');if(el){const x=sesOf(el.dataset.id),s=spotOf(x.spot_id);tab("map");if(map)map.flyTo({center:[s.lng,s.lat],zoom:13});sessSheet(x.id)}});
 document.querySelectorAll("#nav button").forEach(b=>b.onclick=()=>{setPlace(false);tab(b.dataset.t)});
 </script></body></html>
